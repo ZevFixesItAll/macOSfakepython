@@ -1,0 +1,495 @@
+import ui
+import math
+import time
+
+# macOS Tahoe color palette
+TAHOE_COLORS = {
+    'dark_bg': (0.08, 0.10, 0.16),
+    'wave_1': (0.12, 0.25, 0.45),
+    'wave_2': (0.15, 0.35, 0.55),
+    'wave_3': (0.18, 0.42, 0.60),
+    'wave_4': (0.20, 0.50, 0.65),
+    'accent': (0.35, 0.70, 0.85),
+}
+
+# COMPLETE macOS Tahoe App Directory with all apps
+TAHOE_APPS = {
+    # Core macOS Apps
+    'Finder': {'color': (0.2, 0.6, 0.95), 'icon': '◆', 'category': 'core'},
+    'Safari': {'color': (0.9, 0.4, 0.2), 'icon': '◉', 'category': 'core'},
+    'Mail': {'color': (0.0, 0.48, 1.0), 'icon': '✉', 'category': 'core'},
+    'Photos': {'color': (1.0, 0.5, 0.2), 'icon': '◈', 'category': 'core'},
+    'Calendar': {'color': (1.0, 0.2, 0.2), 'icon': '📅', 'category': 'core'},
+    'Reminders': {'color': (1.0, 0.7, 0.0), 'icon': '☐', 'category': 'core'},
+    'Notes': {'color': (1.0, 0.8, 0.0), 'icon': '◻', 'category': 'core'},
+    'Maps': {'color': (0.2, 0.8, 0.3), 'icon': '◉', 'category': 'core'},
+    'Messages': {'color': (0.0, 1.0, 0.4), 'icon': '◊', 'category': 'core'},
+    'FaceTime': {'color': (0.0, 0.8, 0.9), 'icon': '◆', 'category': 'core'},
+    'Contacts': {'color': (0.5, 0.7, 1.0), 'icon': '◯', 'category': 'core'},
+    'Music': {'color': (1.0, 0.2, 0.5), 'icon': '♪', 'category': 'core'},
+    'Podcasts': {'color': (0.7, 0.3, 1.0), 'icon': '●', 'category': 'core'},
+    'TV': {'color': (0.0, 0.0, 0.0), 'icon': '▶', 'category': 'core'},
+    'Books': {'color': (0.8, 0.5, 0.2), 'icon': '▦', 'category': 'core'},
+    'Stocks': {'color': (0.5, 0.8, 0.2), 'icon': '📈', 'category': 'core'},
+    'News': {'color': (0.8, 0.2, 0.2), 'icon': '◇', 'category': 'core'},
+    'Home': {'color': (1.0, 0.6, 0.0), 'icon': '⌂', 'category': 'core'},
+    'Find My': {'color': (0.0, 0.8, 1.0), 'icon': '◉', 'category': 'core'},
+    'Voice Memos': {'color': (1.0, 0.4, 0.4), 'icon': '♦', 'category': 'core'},
+    'QuickTime Player': {'color': (0.2, 0.2, 0.2), 'icon': '▶', 'category': 'core'},
+    'Preview': {'color': (0.3, 0.6, 0.9), 'icon': '◻', 'category': 'core'},
+    'Dictionary': {'color': (0.6, 0.7, 0.8), 'icon': '📖', 'category': 'core'},
+    'Font Book': {'color': (0.7, 0.6, 0.5), 'icon': '◆', 'category': 'core'},
+    'Chess': {'color': (0.8, 0.8, 0.8), 'icon': '♗', 'category': 'core'},
+    'Photo Booth': {'color': (0.6, 0.4, 0.9), 'icon': '📷', 'category': 'core'},
+    'Launchpad': {'color': (0.3, 0.3, 0.4), 'icon': '⊞', 'category': 'core'},
+    'Automator': {'color': (0.5, 0.5, 0.5), 'icon': '◈', 'category': 'core'},
+    'Freeform': {'color': (1.0, 0.7, 0.0), 'icon': '✏', 'category': 'core'},
+    'Shortcuts': {'color': (0.4, 0.7, 1.0), 'icon': '⚡', 'category': 'core'},
+    'Stickies': {'color': (1.0, 1.0, 0.0), 'icon': '◻', 'category': 'core'},
+    'App Store': {'color': (0.0, 0.48, 1.0), 'icon': '⊞', 'category': 'core'},
+    'System Settings': {'color': (0.5, 0.5, 0.5), 'icon': '⚙', 'category': 'core'},
+    'Terminal': {'color': (0.0, 0.0, 0.0), 'icon': '❯', 'category': 'core'},
+    
+    # iWork Suite
+    'Pages': {'color': (0.0, 0.5, 1.0), 'icon': '◻', 'category': 'iwork'},
+    'Numbers': {'color': (0.2, 0.8, 0.2), 'icon': '⊞', 'category': 'iwork'},
+    'Keynote': {'color': (1.0, 0.4, 0.0), 'icon': '◆', 'category': 'iwork'},
+    
+    # Creative Apps (Pre-installed/Optional)
+    'iMovie': {'color': (0.3, 0.7, 1.0), 'icon': '▶', 'category': 'creative'},
+    'GarageBand': {'color': (1.0, 0.5, 0.1), 'icon': '♪', 'category': 'creative'},
+    
+    # Pro Creative Apps
+    'Final Cut Pro': {'color': (0.0, 0.0, 0.0), 'icon': '▶', 'category': 'pro'},
+    'Pixelmator Pro': {'color': (0.9, 0.6, 0.1), 'icon': '◈', 'category': 'pro'},
+    
+    # Web Browsers
+    'Arc': {'color': (0.8, 0.2, 0.9), 'icon': '⌢', 'category': 'browser'},
+    'Chrome': {'color': (1.0, 0.5, 0.0), 'icon': '◉', 'category': 'browser'},
+    'Firefox': {'color': (1.0, 0.5, 0.0), 'icon': '🦊', 'category': 'browser'},
+    'Edge': {'color': (0.0, 0.7, 1.0), 'icon': '⌢', 'category': 'browser'},
+    
+    # Social Media & Communication
+    'Instagram': {'color': (1.0, 0.2, 0.7), 'icon': '📷', 'category': 'social'},
+    'TikTok': {'color': (0.0, 0.0, 0.0), 'icon': '♪', 'category': 'social'},
+    'Twitter/X': {'color': (0.0, 0.0, 0.0), 'icon': '✕', 'category': 'social'},
+    'Discord': {'color': (0.4, 0.5, 1.0), 'icon': '◆', 'category': 'social'},
+    'Slack': {'color': (0.8, 0.2, 0.3), 'icon': '◈', 'category': 'social'},
+    'Telegram': {'color': (0.2, 0.7, 1.0), 'icon': '✈', 'category': 'social'},
+    'WhatsApp': {'color': (0.0, 0.7, 0.3), 'icon': '◯', 'category': 'social'},
+    
+    # Shopping & Marketplace
+    'Backmarket': {'color': (0.2, 0.7, 0.3), 'icon': '◆', 'category': 'shopping'},
+    'Amazon': {'color': (1.0, 0.8, 0.0), 'icon': '🛒', 'category': 'shopping'},
+    'eBay': {'color': (1.0, 0.4, 0.0), 'icon': '◈', 'category': 'shopping'},
+    'Etsy': {'color': (0.8, 0.6, 0.4), 'icon': '◊', 'category': 'shopping'},
+    'Shopify': {'color': (0.2, 0.6, 0.3), 'icon': '🛍', 'category': 'shopping'},
+    
+    # Streaming & Entertainment
+    'Netflix': {'color': (1.0, 0.2, 0.1), 'icon': 'N', 'category': 'streaming'},
+    'Disney+': {'color': (0.0, 0.5, 1.0), 'icon': 'D', 'category': 'streaming'},
+    'YouTube': {'color': (1.0, 0.0, 0.0), 'icon': '▶', 'category': 'streaming'},
+    'Hulu': {'color': (0.1, 1.0, 0.5), 'icon': 'H', 'category': 'streaming'},
+    'Spotify': {'color': (0.1, 0.8, 0.3), 'icon': '♪', 'category': 'streaming'},
+    'Apple Music': {'color': (1.0, 0.2, 0.5), 'icon': '♪', 'category': 'streaming'},
+    'Twitch': {'color': (0.5, 0.0, 1.0), 'icon': '▶', 'category': 'streaming'},
+    
+    # Productivity & Office
+    'Microsoft Word': {'color': (0.0, 0.5, 1.0), 'icon': 'W', 'category': 'productivity'},
+    'Microsoft Excel': {'color': (0.0, 0.7, 0.3), 'icon': 'E', 'category': 'productivity'},
+    'Microsoft PowerPoint': {'color': (1.0, 0.4, 0.0), 'icon': 'P', 'category': 'productivity'},
+    'Notion': {'color': (0.0, 0.0, 0.0), 'icon': '◆', 'category': 'productivity'},
+    'Monday.com': {'color': (0.2, 0.6, 1.0), 'icon': '◈', 'category': 'productivity'},
+    'Asana': {'color': (1.0, 0.5, 0.0), 'icon': '☐', 'category': 'productivity'},
+    'Figma': {'color': (1.0, 0.2, 0.6), 'icon': '◊', 'category': 'productivity'},
+    
+    # Development & Design
+    'Visual Studio Code': {'color': (0.2, 0.7, 1.0), 'icon': '◻', 'category': 'dev'},
+    'GitHub Desktop': {'color': (0.0, 0.0, 0.0), 'icon': '◆', 'category': 'dev'},
+    'Sublime Text': {'color': (0.7, 0.6, 0.4), 'icon': '◻', 'category': 'dev'},
+    'Xcode': {'color': (0.0, 0.5, 1.0), 'icon': '◉', 'category': 'dev'},
+    'Blender': {'color': (1.0, 0.7, 0.0), 'icon': '◆', 'category': 'dev'},
+    'Adobe Photoshop': {'color': (0.0, 0.5, 1.0), 'icon': 'P', 'category': 'dev'},
+    'Adobe Illustrator': {'color': (1.0, 0.6, 0.0), 'icon': 'A', 'category': 'dev'},
+    'Adobe After Effects': {'color': (0.5, 0.3, 0.8), 'icon': 'A', 'category': 'dev'},
+    'Adobe Premiere Pro': {'color': (1.0, 0.3, 0.0), 'icon': 'P', 'category': 'dev'},
+    
+    # Finance & Banking
+    'PayPal': {'color': (0.0, 0.4, 0.8), 'icon': '₽', 'category': 'finance'},
+    'Stripe': {'color': (0.0, 0.3, 0.8), 'icon': '💳', 'category': 'finance'},
+    'Wise': {'color': (0.0, 0.7, 0.5), 'icon': '💱', 'category': 'finance'},
+    'Crypto.com': {'color': (0.0, 0.3, 0.7), 'icon': '₿', 'category': 'finance'},
+    'Robinhood': {'color': (0.0, 1.0, 0.5), 'icon': '◆', 'category': 'finance'},
+    
+    # Utilities
+    'Activity Monitor': {'color': (0.2, 0.6, 0.9), 'icon': '⊙', 'category': 'utility'},
+    'Disk Utility': {'color': (0.5, 0.5, 0.5), 'icon': '◊', 'category': 'utility'},
+    'Console': {'color': (0.1, 0.1, 0.1), 'icon': '❯', 'category': 'utility'},
+    'Keychain Access': {'color': (0.2, 0.7, 0.9), 'icon': '🔐', 'category': 'utility'},
+    'System Information': {'color': (0.3, 0.5, 0.8), 'icon': '◆', 'category': 'utility'},
+    'Screenshot': {'color': (0.4, 0.8, 0.9), 'icon': '📸', 'category': 'utility'},
+    'ColorSync Utility': {'color': (0.8, 0.4, 0.2), 'icon': '◯', 'category': 'utility'},
+    'Grapher': {'color': (0.2, 0.6, 1.0), 'icon': '📊', 'category': 'utility'},
+    'VLC': {'color': (1.0, 0.5, 0.0), 'icon': '▶', 'category': 'utility'},
+    'OmniFocus': {'color': (0.0, 0.5, 1.0), 'icon': '◆', 'category': 'utility'},
+    'Alfred': {'color': (0.5, 0.3, 0.8), 'icon': '⚡', 'category': 'utility'},
+    'CleanMyMac': {'color': (1.0, 0.6, 0.0), 'icon': '🧹', 'category': 'utility'},
+    
+    # Health & Fitness
+    'Apple Health': {'color': (1.0, 0.2, 0.3), 'icon': '❤', 'category': 'health'},
+    'Fitness+': {'color': (1.0, 0.3, 0.5), 'icon': '💪', 'category': 'health'},
+    'MyFitnessPal': {'color': (1.0, 0.7, 0.0), 'icon': '⚖', 'category': 'health'},
+    'Strava': {'color': (1.0, 0.3, 0.0), 'icon': '🏃', 'category': 'health'},
+    
+    # Education & Learning
+    'Duolingo': {'color': (0.2, 1.0, 0.5), 'icon': '🦉', 'category': 'education'},
+    'Skillshare': {'color': (0.0, 0.5, 1.0), 'icon': '📚', 'category': 'education'},
+    'Udemy': {'color': (0.5, 0.3, 0.8), 'icon': '📖', 'category': 'education'},
+    'Coursera': {'color': (0.0, 0.5, 1.0), 'icon': '◆', 'category': 'education'},
+    
+    # Travel & Navigation
+    'Google Maps': {'color': (0.2, 0.8, 0.3), 'icon': '📍', 'category': 'travel'},
+    'Airbnb': {'color': (1.0, 0.3, 0.4), 'icon': 'A', 'category': 'travel'},
+    'Booking.com': {'color': (0.0, 0.5, 1.0), 'icon': '🏨', 'category': 'travel'},
+    'Uber': {'color': (0.0, 0.0, 0.0), 'icon': 'U', 'category': 'travel'},
+    'Lyft': {'color': (1.0, 0.2, 0.4), 'icon': 'L', 'category': 'travel'},
+    
+    # Cloud Storage
+    'iCloud Drive': {'color': (0.0, 0.5, 1.0), 'icon': '☁', 'category': 'cloud'},
+    'Google Drive': {'color': (0.2, 0.8, 0.3), 'icon': '☁', 'category': 'cloud'},
+    'Dropbox': {'color': (0.0, 0.5, 1.0), 'icon': '◆', 'category': 'cloud'},
+    'OneDrive': {'color': (0.0, 0.5, 1.0), 'icon': '☁', 'category': 'cloud'},
+    'Box': {'color': (0.0, 0.4, 0.8), 'icon': '◻', 'category': 'cloud'},
+}
+
+DESKTOP_APPS = ['Finder', 'Safari', 'Arc', 'Final Cut Pro', 'Pixelmator Pro', 'Instagram', 'TikTok', 'Backmarket']
+
+DOCK_APPS = ['Finder', 'Arc', 'Safari', 'Chrome', 'Mail', 'Photos', 'Calendar', 'Notes', 'Reminders', 'Messages', 'FaceTime', 'Music', 'Final Cut Pro', 'Pixelmator Pro', 'Instagram', 'TikTok', 'Discord', 'Slack', 'YouTube', 'Figma', 'GitHub Desktop', 'Visual Studio Code', 'Notion', 'App Store', 'System Settings', 'Terminal']
+
+class WaveBackground(ui.View):
+    """Animated Tahoe wave background"""
+    def __init__(self, frame=(0, 0, 500, 500)):
+        super().__init__(frame=frame)
+        self.bg_color = 'clear'
+        self.start_time = time.time()
+    
+    def draw(self):
+        import ui
+        ui.set_color(TAHOE_COLORS['dark_bg'])
+        ui.fill_rect((0, 0, self.width, self.height))
+        
+        elapsed = time.time() - self.start_time
+        for wave_layer in range(4):
+            self.draw_wave_layer(wave_layer, elapsed)
+    
+    def draw_wave_layer(self, layer, elapsed):
+        import ui
+        wave_height = 150 + layer * 50
+        amplitude = 40 - layer * 5
+        frequency = 0.005 + layer * 0.001
+        speed = 0.5 - layer * 0.1
+        
+        wave_colors = [
+            TAHOE_COLORS['wave_1'],
+            TAHOE_COLORS['wave_2'],
+            TAHOE_COLORS['wave_3'],
+            TAHOE_COLORS['wave_4'],
+        ]
+        
+        color = wave_colors[layer]
+        opacity = 0.3 + layer * 0.15
+        ui.set_color((*color, opacity))
+        
+        for x in range(0, int(self.width) + 20, 10):
+            y = wave_height + amplitude * math.sin((x * frequency) + (elapsed * speed))
+            ui.fill_rect((x, y, 10, self.height - y))
+
+class DockAppIcon(ui.View):
+    """Dock icon with Tahoe styling"""
+    def __init__(self, app_name, color, icon_char, callback=None):
+        super().__init__(frame=(0, 0, 54, 54))
+        self.app_name = app_name
+        self.color = color
+        self.icon_char = icon_char
+        self.callback = callback
+        self.is_hovering = False
+        self.touch_enabled = True
+        self.bg_color = 'clear'
+    
+    def draw(self):
+        scale = 1.15 if self.is_hovering else 1.0
+        size = 54 * scale
+        offset = (54 - size) / 2
+        
+        ui.set_color(self.color)
+        ui.fill_rect((offset, offset, size, size))
+        
+        if self.is_hovering:
+            ui.set_color((*self.color, 0.3))
+            ui.fill_rect((offset - 4, offset - 4, size + 8, size + 8))
+        
+        ui.set_color((1, 1, 1, 0.95))
+        char_size = size * 0.5
+        ui.draw_string(self.icon_char,
+                       (27 - char_size * 0.35, 27 - char_size * 0.4),
+                       font_size=char_size)
+    
+    def touch_began(self, touch):
+        self.is_hovering = True
+        self.set_needs_display()
+    
+    def touch_ended(self, touch):
+        self.is_hovering = False
+        if self.callback:
+            self.callback(self.app_name)
+        self.set_needs_display()
+
+class DesktopIcon(ui.View):
+    """Draggable desktop icon"""
+    def __init__(self, app_name, color, icon_char, callback=None):
+        super().__init__(frame=(0, 0, 80, 100))
+        self.app_name = app_name
+        self.color = color
+        self.icon_char = icon_char
+        self.callback = callback
+        self.touch_enabled = True
+        self.bg_color = 'clear'
+        self.drag_start = None
+        self.initial_pos = None
+    
+    def draw(self):
+        ui.set_color(self.color)
+        ui.fill_rect((8, 4, 64, 64))
+        
+        ui.set_color((*self.color, 0.2))
+        ui.fill_rect((4, 0, 72, 72))
+        
+        ui.set_color((1, 1, 1, 0.95))
+        ui.draw_string(self.icon_char, (30, 24), font_size=32)
+        
+        ui.set_color((0, 0, 0, 0.4))
+        ui.draw_string(self.app_name, (4, 71), font_size=9, alignment=ui.ALIGN_CENTER, max_width=72)
+        
+        ui.set_color((1, 1, 1, 0.85))
+        ui.draw_string(self.app_name, (4, 72), font_size=9, alignment=ui.ALIGN_CENTER, max_width=72)
+    
+    def touch_began(self, touch):
+        self.drag_start = touch.location
+        self.initial_pos = self.frame.origin
+    
+    def touch_moved(self, touch):
+        if self.drag_start:
+            dx = touch.location[0] - self.drag_start[0]
+            dy = touch.location[1] - self.drag_start[1]
+            x = self.initial_pos[0] + dx
+            y = self.initial_pos[1] + dy
+            self.frame = ((x, y), self.frame.size)
+    
+    def touch_ended(self, touch):
+        self.drag_start = None
+
+class AppWindow(ui.View):
+    """Tahoe-styled app window"""
+    def __init__(self, app_name, icon_char, close_callback=None):
+        super().__init__(frame=(50, 120, 340, 380))
+        self.app_name = app_name
+        self.close_callback = close_callback
+        self.bg_color = (0.13, 0.14, 0.18)
+        
+        # Title bar
+        title_bar = ui.View(frame=(0, 0, 340, 40))
+        title_bar.bg_color = (0.10, 0.12, 0.16)
+        self.add_subview(title_bar)
+        
+        # Traffic light buttons
+        for i, color in enumerate([(1.0, 0.6, 0.2), (1.0, 0.8, 0.0), (0.2, 0.8, 0.3)]):
+            btn = ui.Button(frame=(10 + i * 25, 12, 16, 16))
+            btn.title = '●'
+            btn.tint_color = color
+            btn.font = ('<system>', 16)
+            if i == 0:
+                btn.action = self.close_window
+            title_bar.add_subview(btn)
+        
+        # Title
+        title_label = ui.Label(frame=(100, 0, 200, 40))
+        title_label.text = app_name
+        title_label.text_color = (0.9, 0.9, 0.9)
+        title_label.font = ('<system>', 14)
+        title_bar.add_subview(title_label)
+        
+        # Content
+        content = ui.Label(frame=(12, 50, 316, 310))
+        
+        app_content = {
+            'Finder': "📁 Desktop\n📁 Documents\n📁 Downloads\n📁 Applications\n📁 Library\n📁 Projects",
+            'Safari': "🌐 Google\n🌐 GitHub\n🌐 Apple\n🌐 Wikipedia\n🌐 Stack Overflow",
+            'Arc': "⌢ Arc Spaces\n⌢ Split View\n⌢ Boosts\n⌢ Sidebar Sync\n⌢ Command Bar",
+            'Final Cut Pro': "▶ Recent Projects\n▶ New Project\n▶ Libraries\n📁 Media Bins\n🎬 Timeline",
+            'Pixelmator Pro': "◈ New Document\n◈ Recent Files\n◈ ML Super Res\n◈ Design Themes",
+            'Instagram': "📷 Feed\n📷 Stories\n📷 Explore\n💬 Direct Messages\n❤️ Likes\n👤 Profile",
+            'TikTok': "♪ For You\n♪ Following\n♪ Discover\n💬 Messages\n👤 Me\n⭐ Bookmarks",
+            'Backmarket': "◆ Refurbished\n◆ My Orders\n◆ Seller Hub\n◆ Electronics\n◆ Deals",
+            'Mail': "📬 Inbox (5)\n📤 Sent\n📋 Drafts\n🗑️ Trash\n⭐ Starred",
+            'Photos': "🖼️ Recents\n🖼️ Favorites\n🖼️ Albums\n🖼️ Shared\n🖼️ Memories",
+            'Notes': "📝 Shopping\n📝 Ideas\n📝 Projects\n📝 Tasks\n📝 Meeting",
+            'Messages': "💬 Recent\n💬 Friends\n💬 Groups\n💬 Archived\n📌 Pinned",
+            'Calendar': "📅 Today\n📅 This Week\n📅 Month\n📅 Upcoming\n📅 Holidays",
+            'Discord': "💬 Friends\n🎮 Servers\n📢 Channels\n🎵 Voice\n💬 DMs",
+            'Slack': "💼 Messages\n💼 Channels\n📌 Starred\n🔔 Mentions\n👥 Team",
+            'YouTube': "▶ Home\n▶ Subscriptions\n▶ Your Videos\n▶ History\n❤️ Likes",
+            'Figma': "◊ Recent Files\n◊ New Design\n◊ Projects\n◊ Shared\n◊ Teams",
+            'Visual Studio Code': "◻ Recent\n◻ New Window\n◻ Extensions\n◻ Settings\n◻ Terminal",
+            'GitHub Desktop': "◆ Repositories\n◆ Current Branch\n◆ History\n◆ Changes\n◆ Push",
+            'Notion': "📝 Pages\n📝 Databases\n📝 Templates\n📝 Shared\n📝 Settings",
+            'Apple Music': "♪ Library\n♪ Playlists\n♪ Search\n♪ Explore\n♪ Radio",
+            'Spotify': "♪ Home\n♪ Search\n♪ Your Library\n♪ Playlists\n♪ Liked Songs",
+            'Netflix': "▶ Watch Now\n▶ Browse\n▶ My List\n▶ Downloads\n▶ Account",
+            'Disney+': "▶ Home\n▶ Search\n▶ Downloads\n▶ My List\n▶ Account",
+            'PayPal': "💳 Balance\n💳 Send Money\n💳 Request\n💳 History\n💳 Cards",
+            'Amazon': "🛒 Home\n🛒 Search\n🛒 Your Orders\n🛒 Wishlist\n🛒 Account",
+            'Dropbox': "☁️ Files\n☁️ Shared\n☁️ Starred\n☁️ Recent\n☁️ Settings",
+        }
+        
+        content.text = app_content.get(app_name, f"Welcome to {app_name}\n\n(Demo Window)")
+        content.text_color = (0.8, 0.8, 0.8)
+        content.font = ('<system>', 12)
+        content.number_of_lines = 0
+        self.add_subview(content)
+    
+    def close_window(self):
+        if self.close_callback:
+            self.close_callback()
+        self.remove_from_superview()
+
+class Launchpad(ui.View):
+    """Full app launcher showing all apps"""
+    def __init__(self, close_callback=None):
+        super().__init__(frame=(0, 0, 1000, 700))
+        self.bg_color = (0.08, 0.10, 0.16, 0.98)
+        self.close_callback = close_callback
+        self.touch_enabled = True
+        
+        # Title
+        title = ui.Label(frame=(0, 20, 1000, 40))
+        title.text = 'All Applications'
+        title.text_color = (0.9, 0.9, 0.9)
+        title.font = ('<system>', 18)
+        title.alignment = ui.ALIGN_CENTER
+        self.add_subview(title)
+        
+        # Grid of apps
+        apps_sorted = sorted(TAHOE_APPS.items())
+        cols, rows = 6, 10
+        app_size = 80
+        start_x, start_y = 40, 80
+        
+        for idx, (app_name, app_data) in enumerate(apps_sorted):
+            col = idx % cols
+            row = idx // cols
+            x = start_x + col * (app_size + 25)
+            y = start_y + row * (app_size + 25)
+            
+            icon = DesktopIcon(app_name, app_data['color'], app_data['icon'], callback=None)
+            icon.frame = ((x, y), (80, 100))
+            self.add_subview(icon)
+    
+    def touch_ended(self, touch):
+        if touch.location[1] < 60:
+            if self.close_callback:
+                self.close_callback()
+            self.remove_from_superview()
+
+class MacOSTahoeComplete(ui.View):
+    """Complete macOS Tahoe desktop with all apps"""
+    def __init__(self):
+        super().__init__(bg_color=TAHOE_COLORS['dark_bg'])
+        
+        # Wave background
+        self.wave_bg = WaveBackground(frame=(0, 0, self.width, self.height))
+        self.add_subview(self.wave_bg)
+        
+        # Menu bar
+        self.menu_bar = ui.View(frame=(0, 0, self.width, 28))
+        self.menu_bar.bg_color = (0.08, 0.10, 0.16, 0.95)
+        self.add_subview(self.menu_bar)
+        
+        menu_label = ui.Label(frame=(12, 0, self.width - 150, 28))
+        menu_label.text = '    Finder  File  Edit  View  Window  Help'
+        menu_label.text_color = (0.95, 0.95, 0.95)
+        menu_label.font = ('<system>', 12)
+        menu_label.alignment = ui.ALIGN_LEFT
+        self.menu_bar.add_subview(menu_label)
+        
+        status_label = ui.Label(frame=(self.width - 130, 0, 120, 28))
+        status_label.text = '◆ ○ 🔋 📡  2:41'
+        status_label.text_color = (0.95, 0.95, 0.95)
+        status_label.font = ('<system>', 11)
+        status_label.alignment = ui.ALIGN_RIGHT
+        self.menu_bar.add_subview(status_label)
+        
+        # Desktop icons
+        self.desktop_icons = []
+        for i, app_name in enumerate(DESKTOP_APPS):
+            app_data = TAHOE_APPS[app_name]
+            icon = DesktopIcon(app_name, app_data['color'], app_data['icon'], callback=self.open_app)
+            col = i % 4
+            row = i // 4
+            icon.frame = ((20 + col * 110, 80 + row * 120), (80, 100))
+            self.add_subview(icon)
+            self.desktop_icons.append(icon)
+        
+        # Dock
+        self.dock = ui.View(frame=(0, self.height - 90, self.width, 90))
+        self.dock.bg_color = (0.10, 0.12, 0.16, 0.92)
+        self.add_subview(self.dock)
+        
+        divider = ui.View(frame=(0, 0, self.width, 1))
+        divider.bg_color = (0.35, 0.70, 0.85, 0.3)
+        self.dock.add_subview(divider)
+        
+        # Dock apps
+        dock_width = len(DOCK_APPS) * 60 + 40
+        dock_x = (self.width - dock_width) / 2
+        
+        for i, app_name in enumerate(DOCK_APPS):
+            app_data = TAHOE_APPS[app_name]
+            dock_icon = DockAppIcon(app_name, app_data['color'], app_data['icon'], callback=self.open_app)
+            dock_icon.frame = ((dock_x + i * 60, 18), (54, 54))
+            self.dock.add_subview(dock_icon)
+        
+        # Launchpad button (last in dock)
+        launchpad_btn = DockAppIcon('Launchpad', (0.3, 0.3, 0.4), '⊞', callback=self.open_launchpad)
+        launchpad_btn.frame = ((dock_x + len(DOCK_APPS) * 60, 18), (54, 54))
+        self.dock.add_subview(launchpad_btn)
+        
+        self.open_windows = []
+    
+    def open_app(self, app_name):
+        app_data = TAHOE_APPS[app_name]
+        win = AppWindow(app_name, app_data['icon'], close_callback=lambda: self.close_window(app_name))
+        self.add_subview(win)
+        self.open_windows.append(win)
+    
+    def open_launchpad(self, app_name):
+        lp = Launchpad(close_callback=self.close_launchpad)
+        self.add_subview(lp)
+    
+    def close_launchpad(self):
+        pass
+    
+    def close_window(self, app_name):
+        for win in self.open_windows[:]:
+            if hasattr(win, 'app_name') and win.app_name == app_name:
+                self.open_windows.remove(win)
+    
+    def layout(self):
+        self.wave_bg.frame = (0, 0, self.width, self.height)
+        self.menu_bar.width = self.width
+        self.dock.y = self.height - 90
+        self.dock.width = self.width
+        self.wave_bg.set_needs_display()
+
+if __name__ == '__main__':
+    tahoe = MacOSTahoeComplete()
+    tahoe.present('fullscreen')
